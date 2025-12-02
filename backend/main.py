@@ -14,6 +14,7 @@ import re
 
 from model_service import ModelService
 from database import Database
+from neon_db import NeonDatabase
 
 app = FastAPI(title="PantryPilot Recipe Generator")
 
@@ -29,6 +30,7 @@ app.add_middleware(
 # Global instances
 model_service: Optional[ModelService] = None
 db: Optional[Database] = None
+neon_db: Optional[NeonDatabase] = None
 
 # Request/Response models
 class GenerateRecipeRequest(BaseModel):
@@ -64,6 +66,11 @@ class UserPreferences(BaseModel):
     cooking_style: str = "balanced"
     custom_preferences: str = ""
 
+class FeedbackRequest(BaseModel):
+    prompt: str
+    response: str
+    rating: int  # 0: No feedback, 1: Dislike, 2: Like
+
 @app.on_event("startup")
 async def startup_event():
     """Initialize model and database on server start"""
@@ -85,6 +92,10 @@ async def startup_event():
     await db.connect()
     print("✅ Database connected")
 
+    # Connect to Neon DB
+    neon_db = NeonDatabase()
+    await neon_db.connect()
+
     # Initialize demo inventory
     await db.init_demo_inventory()
     print("✅ Demo inventory initialized")
@@ -94,6 +105,8 @@ async def shutdown_event():
     """Cleanup on server shutdown"""
     if db:
         await db.disconnect()
+    if neon_db:
+        await neon_db.disconnect()
     print("👋 Server shutdown")
 
 def parse_recipe_json(text: str) -> Dict:
@@ -202,6 +215,14 @@ async def update_preferences(preferences: UserPreferences):
     """Update user preferences"""
     result = await db.update_preferences(preferences.dict())
     return {"success": True, "preferences": result}
+
+@app.post("/api/feedback")
+async def submit_feedback(feedback: FeedbackRequest):
+    """Submit user feedback"""
+    if neon_db:
+        await neon_db.add_feedback(feedback.prompt, feedback.response, feedback.rating)
+        return {"success": True}
+    return {"success": False, "error": "Feedback service unavailable"}
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

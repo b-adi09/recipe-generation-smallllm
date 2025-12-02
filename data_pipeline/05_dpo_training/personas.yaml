@@ -27,7 +27,7 @@ personas:
       cooking_style: "traditional"
     dietary_restrictions: ["gluten-free"]
     forbidden_keywords: ["pasta", "bread", "flour", "wheat", "barley", "rye", "noodles", "spaghetti", "penne", "couscous"]
-    preference_keywords: ["risotto", "polenta", "seafood", "italian", "basil", "oregano", "mozzarella"]
+    preference_keywords: ["risotto", "polenta", "seafood", "italian", "basil", "oregano", "mozzarella", "gluten-free pasta"]
 
   persona_d_japanese_lowsodium:
     name: "Japanese Cuisine (Low Sodium)"
